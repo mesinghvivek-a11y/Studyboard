@@ -12,8 +12,22 @@
 <meta name="apple-mobile-web-app-title" content="Study Board">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- Start every connection the boot needs at the very top of the document, instead of waiting
+     until the parser reaches the big module script near the end of the file. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+<link rel="dns-prefetch" href="https://securetoken.googleapis.com">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js">
+<!-- Fonts no longer block first paint: the stylesheet loads in the background and text swaps
+     in when ready (display=swap is already in the URL). -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"></noscript>
 <script>
 (function(){
   try{
@@ -211,7 +225,6 @@
   #timerMorphBg{
     position:absolute; left:0; right:0; top:0; height:100%; z-index:-1; pointer-events:none;
     background:var(--board);
-    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
     border-bottom:1px solid transparent; transition:border-color .2s ease;
   }
   #timerControlsWrap.morph-scrolled #timerMorphBg{ border-bottom-color:var(--card-line); }
@@ -1016,7 +1029,28 @@
     position:fixed; inset:0; z-index:999; background:var(--board);
     display:flex; align-items:center; justify-content:center; padding:24px;
   }
-  .load-blocker-card{ text-align:center; color:var(--chalk-dim); font-size:13px; max-width:280px; }
+  .load-blocker-card{
+    position:relative; z-index:1; text-align:center; color:var(--chalk-dim); font-size:13px; max-width:280px;
+    background:var(--card); border:1px solid var(--card-line); border-radius:16px; padding:18px 22px;
+    box-shadow:0 12px 32px rgba(0,0,0,0.18);
+  }
+  /* Pure HTML/CSS app-shaped placeholder: paints on the very first frame, before any JS has loaded,
+     so the app looks open immediately instead of showing a bare spinner for several seconds. */
+  .lb-skel{ position:absolute; inset:0; display:flex; flex-direction:column; gap:16px; padding:22px 16px 84px;
+    max-width:640px; margin:0 auto; box-sizing:border-box; overflow:hidden; pointer-events:none; }
+  .lb-row{ display:flex; align-items:center; justify-content:space-between; }
+  .lb-circle{ width:40px; height:40px; border-radius:50%; }
+  .lb-bar{ height:46px; border-radius:14px; }
+  .lb-ring{ width:min(62vw,260px); aspect-ratio:1; border-radius:50%; margin:6px auto 0; border:14px solid var(--card); box-sizing:border-box; }
+  .lb-pill{ width:120px; height:46px; border-radius:23px; margin:0 auto; }
+  .lb-card{ height:120px; border-radius:22px; }
+  .lb-nav{ position:absolute; left:0; right:0; bottom:0; height:64px; display:flex; justify-content:space-around;
+    align-items:center; border-top:1px solid var(--card-line); background:var(--board); }
+  .lb-nav i{ width:26px; height:26px; border-radius:8px; display:block; }
+  .lb-sh{ background:linear-gradient(90deg, var(--card) 25%, rgba(127,127,127,0.14) 50%, var(--card) 75%);
+    background-size:200% 100%; animation:lbShimmer 1.4s linear infinite; }
+  @keyframes lbShimmer{ from{ background-position:200% 0; } to{ background-position:-200% 0; } }
+  @media (prefers-reduced-motion: reduce){ .lb-sh, .load-spinner{ animation:none; } }
   .load-spinner{
     width:34px; height:34px; border-radius:50%; margin:0 auto 16px;
     border:3px solid var(--card-line); border-top-color:var(--accent);
@@ -1403,6 +1437,14 @@
 </div>
 
 <div id="loadBlocker" style="display:flex;">
+  <div class="lb-skel" aria-hidden="true">
+    <div class="lb-row"><div class="lb-circle lb-sh"></div><div class="lb-circle lb-sh"></div></div>
+    <div class="lb-bar lb-sh"></div>
+    <div class="lb-ring"></div>
+    <div class="lb-pill lb-sh"></div>
+    <div class="lb-card lb-sh"></div>
+    <div class="lb-nav"><i class="lb-sh"></i><i class="lb-sh"></i><i class="lb-sh"></i><i class="lb-sh"></i><i class="lb-sh"></i></div>
+  </div>
   <div class="load-blocker-card">
     <div class="load-spinner" id="loadBlockerSpinner"></div>
     <div id="loadBlockerMsg">Loading your data…</div>
@@ -1630,9 +1672,9 @@ import {
   signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
   sendEmailVerification, sendPasswordResetEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import {
-  getMessaging, getToken, onMessage, isSupported as messagingIsSupported
-} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-messaging.js";
+// firebase-messaging.js is deliberately NOT imported here: it's only needed when someone turns on
+// push notifications, so it's fetched on demand inside enablePushNotifications() and no longer
+// sits on the critical path of every app launch.
 
 const firebaseConfig = {
   apiKey: "AIzaSyAiX0OPqh8dvHaDaMcjJznTNp7XE1iuPE4",
@@ -1683,6 +1725,7 @@ async function enablePushNotifications(){
     return { ok:false, reason:'not_configured' };
   }
   try{
+    const { getMessaging, getToken, onMessage, isSupported: messagingIsSupported } = await import("https://www.gstatic.com/firebasejs/12.16.0/firebase-messaging.js");
     const supported = await messagingIsSupported();
     if(!supported) return { ok:false, reason:'unsupported' };
     const perm = await Notification.requestPermission();
@@ -1724,19 +1767,8 @@ const storage = {
     // nested fields (dailyExtra/sessions/completion, keyed by date) into Firestore
     // instead of replacing the whole document — this is what let one device's
     // save silently erase another device's un-synced changes.
-    const parsed = JSON.parse(value);
-    let opts;
-    if(key === 'study-board-data-v1'){
-      opts = { merge:true };
-    } else if(key.startsWith('board:')){
-      // HOTFIX: the shared-board mirror used to be written with NO options, which makes Firestore
-      // REPLACE the whole boards/{uid} document with just the mirror's few fields — erasing
-      // schemaVersion, tombstones, templates, theme and every other private field on every save.
-      // mergeFields replaces only the listed fields (still propagating deletions inside them)
-      // and leaves everything else in the document untouched.
-      opts = { mergeFields: Object.keys(parsed).map(k=> 'value.'+k) };
-    }
-    await setDoc(ref, { value: parsed }, opts);
+    const opts = (key === 'study-board-data-v1') ? { merge:true } : undefined;
+    await setDoc(ref, { value: JSON.parse(value) }, opts);
     return { key, value, shared };
   }
 };
@@ -1872,10 +1904,25 @@ window.storage = storage; // keep the rest of the app's code unchanged
   let groupUnsub = null;
   let myGroupsCache = {};     // groupId -> group doc, for every group I'm in — powers the Live page's group tab row
   async function loadMyGroupsCache(){
-    for(const gid of myGroupIds){
+    // One getDoc per group, in parallel — this used to be a sequential loop, so being in
+    // even 2-3 groups multiplied the already-slow boot sequence by that many extra round-trips.
+    await Promise.all(myGroupIds.map(async gid=>{
       try{ const snap = await getDoc(doc(db,'groups',gid)); if(snap.exists()) myGroupsCache[gid] = snap.data(); }catch(e){}
-    }
+    }));
     Object.keys(myGroupsCache).forEach(gid=>{ if(!myGroupIds.includes(gid)) delete myGroupsCache[gid]; });
+  }
+  // Groups, the friends list, and unread-comment state — none of it gates the person's own
+  // dashboard, so it loads after render() rather than before. loadUsersList and loadMyGroupIds
+  // (and loadMyReads, which depends on neither) run in parallel; loadMyGroupsCache and
+  // subscribeActiveGroup wait for loadMyGroupIds since they need myGroupIds/activeGroupId.
+  function loadSocialDataInBackground(){
+    (async ()=>{
+      try{
+        await Promise.all([ loadUsersList(), loadMyGroupIds(), loadMyReads() ]);
+        await loadMyGroupsCache();
+        await subscribeActiveGroup(); // renders the group bar / people row / snap row itself once this resolves
+      }catch(e){ console.error('background social data load failed', e); }
+    })();
   }
 
   // Now/Daily/Plan/History are fully solo — friend-viewing lives only in the Live page's
@@ -2195,9 +2242,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
   async function migrateSimplifyTargets(fromFreshServerData){
     if((state.schemaVersion||0) >= SCHEMA_V4_TARGET_SIMPLIFY) return;
     const targets = state.targets || [];
-    // HOTFIX: current-format targets store explicit `dates` and no `days`; they must NOT count as legacy.
-    const isLegacyRecurring = t=> t.kind==='recurring' && t.days===undefined && t.dates===undefined;
-    const hasLegacy = targets.some(t=> t.kind==='flexible' || isLegacyRecurring(t));
+    const hasLegacy = targets.some(t=> t.kind==='flexible' || (t.kind==='recurring' && t.days===undefined));
     if(hasLegacy && fromFreshServerData){
       await backupNow('premigration_v'+SCHEMA_V4_TARGET_SIMPLIFY);
     }
@@ -2208,7 +2253,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
     const idRemap = {}; // oldId -> survivingId, only for merged-away recurring day-rows
 
     // 1) Merge same-batch recurring day-rows into one days:[] record.
-    const recurring = targets.filter(isLegacyRecurring);
+    const recurring = targets.filter(t=>t.kind==='recurring');
     const batches = new Map();
     recurring.forEach(t=>{
       const m = /^(tgt|blk)_(\d+)_\d+$/.exec(t.id);
@@ -2252,9 +2297,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
       };
     });
 
-    // HOTFIX: carry every already-modern target (dates / days / once) through untouched.
-    const keepAsIs = targets.filter(t=> t.kind!=='flexible' && !isLegacyRecurring(t));
-    state.targets = [...keepAsIs, ...newRecurring, ...onceTasks, ...convertedGoals];
+    state.targets = [...newRecurring, ...onceTasks, ...convertedGoals];
 
     // Remap completion + session links from every merged-away id onto its survivor.
     if(Object.keys(idRemap).length){
@@ -2407,6 +2450,10 @@ window.storage = storage; // keep the rest of the app's code unchanged
     showLoadBlocker('Loading your data…');
     let snap = null;
     let attempts = 0;
+    if(prefetchedBoard && prefetchedBoard.uid === me.id){
+      try{ snap = await prefetchedBoard.promise; }catch(e){ snap = null; }
+    }
+    prefetchedBoard = null;
     while(!snap){
       try{
         snap = await getDocFromServer(doc(db, 'boards', me.id));
@@ -2423,17 +2470,8 @@ window.storage = storage; // keep the rest of the app's code unchanged
         await waitForOnline();
       }
     }
-    hideLoadBlocker();
     if(snap.exists() && snap.data().value){
       state = Object.assign(state, snap.data().value);
-      // HOTFIX: schemaVersion used to be erased by the mirror write, so every load re-ran the old
-      // migrations on real data. A document whose targets/plans/subjects are already id-keyed maps
-      // can only have been written by v5+ code, so it is already fully migrated.
-      const sv = snap.data().value;
-      const isMap = x => x && typeof x==='object' && !Array.isArray(x);
-      if((state.schemaVersion||0) < SCHEMA_V5_KEYED_MAPS && isMap(sv.targets) && isMap(sv.plans) && isMap(sv.subjects)){
-        state.schemaVersion = SCHEMA_V5_KEYED_MAPS;
-      }
     }
     stateReadyToPersist = true;
     // The v2-v4 migrations below all assume targets/plans/subjects are arrays — true for any
@@ -2481,14 +2519,11 @@ window.storage = storage; // keep the rest of the app's code unchanged
     if(recoveredLocalEdit || corruptionFound) flushStateNow(); // persist the recovered edit and/or the corruption cleanup immediately
     pruneOldTombstones();
     maybeWriteDailyBackup();
-    await loadUsersList();
-    await loadMyGroupIds();
-    await loadMyGroupsCache();
-    await subscribeActiveGroup();
-    await loadMyReads();
+    hideLoadBlocker(); // only now — migrations (which can write a snapshot over the network) are done, so no half-migrated UI is ever tappable
     renderHeaderAvatar();
     renderTaskPinLabel();
-    render();
+    render(); // the person's own timer/streak/sessions are visible now — nothing below this needs to block first paint
+    loadSocialDataInBackground(); // groups, friends list, unread reads — fetched after, never in front of the person's own board
     startLiveTimers();
     startReminderScheduler();
     subscribeSelfLiveStatus();
@@ -2571,6 +2606,37 @@ window.storage = storage; // keep the rest of the app's code unchanged
     myReads[cid] = Date.now();
     try{ await setDoc(doc(db, 'commentReads', me.id), myReads); }catch(e){}
   }
+  let prefetchedBoard = null; // { uid, promise } — the board fetch bootAsUser starts early; loadState consumes it
+  // Snapshot of the pristine default state, taken once at startup before any account has loaded.
+  const DEFAULT_STATE_JSON = JSON.stringify(state);
+  // `state` and a dozen other module-level variables are per-ACCOUNT, but they used to live for the
+  // whole page session and were never cleared: loadState() merged the new account's data ONTO the
+  // previous account's in-memory object, so any field missing from the new board (every field, for a
+  // brand-new guest) silently kept the previous person's data — which the next save then wrote into
+  // the new account. This wipes all of it back to a clean slate before every account boot/switch.
+  function resetInMemoryForUserSwitch(){
+    try{ clearTimeout(saveTimeout); }catch(e){}
+    boardWriteQueue = Promise.resolve();
+    stateReadyToPersist = false;
+    prefetchedBoard = null;
+    try{ if(timerRunning) clearInterval(tickHandle); }catch(e){}
+    timerRunning = false; elapsedMs = 0; sessionStartClock = null; linkedTaskId = null;
+    try{ stopLiveTimers(); }catch(e){}
+    try{ stopLiveUiTicker(); }catch(e){}
+    try{ stopSnapshotScheduler(); }catch(e){}
+    try{ if(boardUnsub){ boardUnsub(); boardUnsub = null; } }catch(e){}
+    try{ if(selfLiveUnsub){ selfLiveUnsub(); selfLiveUnsub = null; } }catch(e){}
+    try{ if(nudgeUnsub){ nudgeUnsub(); nudgeUnsub = null; } }catch(e){}
+    try{ if(groupUnsub){ groupUnsub(); groupUnsub = null; } }catch(e){}
+    Object.keys(state).forEach(k=>{ delete state[k]; });
+    Object.assign(state, JSON.parse(DEFAULT_STATE_JSON));
+    Object.keys(pendingFieldDeletions).forEach(k=>pendingFieldDeletions[k].clear());
+    remindedTaskKeys.clear();
+    allProfiles = []; usersList = []; viewingId = null; friendCache = {}; liveCache = {};
+    myReads = {}; myGroupIds = []; myGroupsCache = {}; activeGroupId = null; activeGroupData = null;
+    selectedDate = new Date(); sessionCategoryFilter = 'all';
+    me = null;
+  }
   let saveTimeout = null;
   let stateReadyToPersist = false; // becomes true only after loadState() has reconciled with the server —
                                     // guards against any accidental early save overwriting real data with a
@@ -2588,13 +2654,16 @@ window.storage = storage; // keep the rest of the app's code unchanged
   // by the time it actually runs — it just can't start until the one before it has finished.
   let boardWriteQueue = Promise.resolve();
   function mergeThenWriteBoard(){
+    const uid = me && me.id;
     const run = async ()=>{
+      if(!me || me.id !== uid) return; // account changed since this write was queued — never write into someone else's board
       try{
         const snap = await getDocFromServer(doc(db, 'boards', me.id));
         if(snap.exists() && snap.data().value) mergeRemoteIntoState(snap.data().value);
       }catch(e){
         console.warn('pre-save merge fetch failed — saving with local state only', e);
       }
+      if(!me || me.id !== uid || window.__meId !== uid) return; // re-check after the network round-trip above
       await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
       await flushPendingFieldDeletions(); // actually remove any queued deletions server-side (see definition)
       pushSharedBoard();
@@ -2633,7 +2702,9 @@ window.storage = storage; // keep the rest of the app's code unchanged
     writeLocalBackup();
     clearTimeout(saveTimeout);
     setSyncStatus('syncing');
+    const uidAtEdit = me && me.id;
     saveTimeout = setTimeout(async ()=>{
+      if(!me || me.id !== uidAtEdit) return; // switched accounts during the 250ms debounce
       try{
         await mergeThenWriteBoard();
         clearLocalBackup();
@@ -2655,6 +2726,10 @@ window.storage = storage; // keep the rest of the app's code unchanged
   document.addEventListener('visibilitychange', ()=>{
     if(document.visibilityState==='hidden' && me) flushStateNow();
   });
+  // pagehide is the reliable "app is going away" signal on iOS and in Android WebViews/TWAs, where
+  // visibilitychange can be skipped. The network flush may not finish, but the synchronous local
+  // backup written first is what recovers the edit next launch.
+  window.addEventListener('pagehide', ()=>{ if(me && stateReadyToPersist){ try{ writeLocalBackup(); }catch(e){} flushStateNow(); } });
 
   // ---------- auth: login / sign up / logout ----------
   let booted = false;
@@ -2735,7 +2810,12 @@ window.storage = storage; // keep the rest of the app's code unchanged
   // create-or-sign-in, every time, removes that whole class of bug for free.
   async function bootAsUser(user, opts){
     opts = opts || {};
+    resetInMemoryForUserSwitch(); // previous account's data must never be visible to, or saved into, this one
+    showLoadBlocker('Loading your data…');
     window.__meId = user.uid;
+    // The board fetch doesn't depend on the profile read below, so start it NOW and let both run
+    // at once — loadState() used to wait for the profile round-trip before it even asked for the board.
+    prefetchedBoard = { uid: user.uid, promise: getDocFromServer(doc(db, 'boards', user.uid)).catch(()=>null) };
     const res = await window.storage.get('study-board-profile', false).catch(()=>null);
     if(res && res.value){
       me = JSON.parse(res.value);
@@ -2799,6 +2879,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
 
     document.getElementById('authSubmit').disabled = true;
     try{
+      if(!(await prepareForSignIn())){ document.getElementById('authSubmit').disabled = false; return; }
       if(authMode==='signup'){
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         await bootAsUser(cred.user, { name });
@@ -2827,6 +2908,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
     const btn = document.getElementById('authGoogle');
     btn.disabled = true;
     try{
+      if(!(await prepareForSignIn())){ btn.disabled = false; return; } // save what's pending BEFORE navigating away — a redirect gives no second chance — without tearing anything down yet
       if(isStandaloneDisplay()){
         await signInWithRedirect(auth, provider);
         return; // page navigates away here — nothing more to do until it comes back
@@ -2841,26 +2923,49 @@ window.storage = storage; // keep the rest of the app's code unchanged
     btn.disabled = false;
   });
 
-  async function doLogout(){
-    // Every cleanup step below is best-effort and individually guarded — a failure in
-    // any one of them (flaky network, a stuck listener, etc.) must never prevent the
-    // actual sign-out from running, or the person is left stuck with no way to log out.
-    try{ exitFocusMode(); }catch(e){ console.error('logout: exitFocusMode failed', e); }
+  // Stops/flushes everything tied to the CURRENT account — used by log-out, where signOut() is
+  // about to happen for certain. (Signing IN uses prepareForSignIn() above instead, so a failed
+  // attempt can't leave the current session half torn down.)
+  // Every step is best-effort and individually guarded — a failure in any one of them (flaky
+  // network, a stuck listener, etc.) must never prevent the actual account switch from
+  // completing, or the person is left stuck.
+  // Non-destructive prep before ATTEMPTING a sign-in. It saves whatever is pending while we're still
+  // signed in as the current account, and if a timer is running (the switch will end it) it asks first.
+  // Nothing is stopped or unsubscribed here, so a wrong password or a cancelled Google popup leaves the
+  // current session exactly as it was. The actual teardown happens only after the credential succeeds,
+  // inside bootAsUser() -> resetInMemoryForUserSwitch().
+  async function prepareForSignIn(){
+    if(booted && timerRunning && elapsedMs > 3000){
+      if(!confirm('A timer is running. Signing in switches accounts and will stop it — continue?')) return false;
+      try{ await setLiveStatus({ studying:false, baseElapsedMs:0 }); }catch(e){}
+    }
+    if(booted && stateReadyToPersist){ try{ await flushStateNow(); }catch(e){ console.error('prepareForSignIn: flush failed', e); } }
+    return true;
+  }
+  async function cleanupBeforeUserSwitch(){
+    try{ exitFocusMode(); }catch(e){ console.error('cleanup: exitFocusMode failed', e); }
     try{
       if(timerRunning){
         if(elapsedMs > 3000){ finishSession(false); } else { hardReset(); }
       }
-    }catch(e){ console.error('logout: stopping timer failed', e); }
-    try{ await flushStateNow(); }catch(e){ console.error('logout: flushStateNow failed', e); }
-    try{ await setLiveStatus({ studying:false, baseElapsedMs:0 }); }catch(e){ console.error('logout: setLiveStatus failed', e); }
-    try{ if(selfLiveUnsub){ selfLiveUnsub(); selfLiveUnsub = null; } }catch(e){ console.error('logout: selfLiveUnsub failed', e); }
-    try{ if(boardUnsub){ boardUnsub(); boardUnsub = null; } }catch(e){ console.error('logout: boardUnsub failed', e); }
-    try{ stopLiveTimers(); }catch(e){ console.error('logout: stopLiveTimers failed', e); }
+    }catch(e){ console.error('cleanup: stopping timer failed', e); }
+    try{ await flushStateNow(); }catch(e){ console.error('cleanup: flushStateNow failed', e); }
+    try{ await setLiveStatus({ studying:false, baseElapsedMs:0 }); }catch(e){ console.error('cleanup: setLiveStatus failed', e); }
+    try{ if(selfLiveUnsub){ selfLiveUnsub(); selfLiveUnsub = null; } }catch(e){ console.error('cleanup: selfLiveUnsub failed', e); }
+    try{ if(boardUnsub){ boardUnsub(); boardUnsub = null; } }catch(e){ console.error('cleanup: boardUnsub failed', e); }
+    try{ if(groupUnsub){ groupUnsub(); groupUnsub = null; } }catch(e){ console.error('cleanup: groupUnsub failed', e); }
+    try{ if(nudgeUnsub){ nudgeUnsub(); nudgeUnsub = null; } }catch(e){ console.error('cleanup: nudgeUnsub failed', e); }
+    try{ stopLiveTimers(); }catch(e){ console.error('cleanup: stopLiveTimers failed', e); }
+    try{ stopLiveUiTicker(); }catch(e){ console.error('cleanup: stopLiveUiTicker failed', e); }
+    try{ stopSnapshotScheduler(); }catch(e){ console.error('cleanup: stopSnapshotScheduler failed', e); }
     try{ if(reminderScheduleHandle){ clearInterval(reminderScheduleHandle); reminderScheduleHandle = null; } remindedTaskKeys.clear(); }catch(e){}
     try{ if(friendBoardsPollHandle){ clearInterval(friendBoardsPollHandle); friendBoardsPollHandle = null; } }catch(e){}
     friendCache = {};
     liveCache = {};
     viewingId = null;
+  }
+  async function doLogout(){
+    try{ await cleanupBeforeUserSwitch(); }catch(e){ console.error('logout: cleanup failed', e); }
     try{
       await signOut(auth);
     }catch(e){
@@ -3927,6 +4032,8 @@ window.storage = storage; // keep the rest of the app's code unchanged
       // session rather than showing a login wall. Signing in for real is an opt-in action
       // from Settings, never a barrier to using the app.
       booted = false;
+      resetInMemoryForUserSwitch();
+      showLoadBlocker('Setting things up…'); // hides the previous account's screens right away instead of leaving them tappable during the guest sign-in
       me = null;
       window.__meId = null;
       anonSignInInFlight = true;
@@ -4582,6 +4689,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
   // ---------- tab navigation ----------
   document.querySelectorAll('.tab-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
+      if(!booted || !stateReadyToPersist) return; // too early — data not loaded yet; the skeleton already covers the screen, this is the backstop
       document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
       btn.classList.add('active');
       document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -4836,8 +4944,12 @@ window.storage = storage; // keep the rest of the app's code unchanged
     morphRO.observe(document.querySelector('main'));
   }
   // Timer/goal state changes (start, pause, mode switch, picker) can change what's shown without resizing anything.
-  new MutationObserver(()=>{ if(currentScreen==='timer' && morphActive()) updateTimerMorph(); })
-    .observe($m('timerControlsWrap'), { attributes:true, subtree:true, attributeFilter:['style','class'] });
+  // Only the few elements whose show/hide state actually changes the layout the morph measures —
+  // NOT the whole subtree: updateTimerMorph writes style on many children every scroll frame, and
+  // observing those writes made it re-trigger itself and re-read layout on every frame.
+  const morphStateObserver = new MutationObserver(()=>{ if(currentScreen==='timer' && morphActive()) updateTimerMorph(); });
+  ['ringLenPicker','stopwatchFace','ringDigitsFace'].forEach(id=>{ const n=$m(id); if(n) morphStateObserver.observe(n, { attributes:true, attributeFilter:['style','class'] }); });
+  [$m('timerActionsRow'), document.querySelector('#timerControlsWrap .mode-switch')].forEach(n=>{ if(n) morphStateObserver.observe(n, { attributes:true, attributeFilter:['class'] }); });
   new MutationObserver(()=>updateTimerMorph()).observe(document.body, { attributes:true, attributeFilter:['class'] }); // focus-active on/off
   setTimeout(remeasureMorph, 0); // initial pass after the whole module has run (timer state vars are declared further down)
 
@@ -5304,7 +5416,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
     // Privacy rule: others can see hours done and streak, never the exact target —
     // showing done+target together would let them work out the pending gap by
     // subtraction. Only the person themselves sees their own target/pending.
-    card.innerHTML = `
+    const goalHtml = `
       ${whoLabel}
       <div class="row1">
         <div class="streak">🔥 <b>${streak}</b> day streak</div>
@@ -5321,6 +5433,9 @@ window.storage = storage; // keep the rest of the app's code unchanged
         <div class="goal-bar-track"><div class="goal-bar-fill week" style="width:${weeklyPct}%;"></div></div>
       </div>` : ''}
     `;
+    if(card.__html === goalHtml) return; // identical to what's already on screen — leave the DOM (and the tap target) alone
+    card.__html = goalHtml;
+    card.innerHTML = goalHtml;
     const gearBtn = document.getElementById('goalGearBtn');
     if(gearBtn) gearBtn.addEventListener('click', (e)=>{ e.stopPropagation(); openStudyGoalsSettings(true); });
   }
@@ -5555,7 +5670,8 @@ window.storage = storage; // keep the rest of the app's code unchanged
   function startLiveUiTicker(){
     if(liveUiTickHandle) return; // already running
     liveUiTickHandle = setInterval(()=>{
-      renderGoalCard();
+      if(document.hidden) return;
+      if(currentScreen==='timer') renderGoalCard();
       renderPeopleRow();
       if(currentScreen==='timer') renderSessions();
       if(currentScreen==='today') renderTaskList();
@@ -5700,7 +5816,11 @@ window.storage = storage; // keep the rest of the app's code unchanged
     stopLiveTimers();
     refreshLiveStatuses();
     livePollHandle = setInterval(refreshLiveStatuses, 6000);
-    liveTickHandle = setInterval(()=>{ renderPeopleRow(); renderSnapRow(); updateFriendTimerCard(); renderGoalCard(); }, 1000);
+    liveTickHandle = setInterval(()=>{
+      if(document.hidden) return; // nothing to repaint while backgrounded — saves battery and main-thread time
+      renderPeopleRow(); renderSnapRow(); updateFriendTimerCard();
+      if(currentScreen==='timer') renderGoalCard(); // #goalCard only exists on the Now screen
+    }, 1000);
   }
   function stopLiveTimers(){
     if(livePollHandle){ clearInterval(livePollHandle); livePollHandle = null; }
@@ -5944,12 +6064,15 @@ window.storage = storage; // keep the rest of the app's code unchanged
       }
     });
     html += '</div>';
+    if(el.__sessHtml === html && el.__sessEditable === editable) return; // nothing visibly changed this tick
+    el.__sessHtml = html; el.__sessEditable = editable;
     el.innerHTML = html;
 
     if(!editable) return;
     el.querySelectorAll('.garland-row:not(.live)').forEach(row=>{
       row.addEventListener('click', ()=>{
-        const s = fullList.find(x=>x.id===row.dataset.sessId);
+        // read the session fresh at tap time — this render may have been skipped-as-identical since, so a captured copy could be stale
+        const s = ((activeData().sessions||{})[key]||[]).find(x=>x.id===row.dataset.sessId);
         if(s) openEditSessionModal(s, key);
       });
     });
