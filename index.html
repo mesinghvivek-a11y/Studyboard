@@ -1935,7 +1935,11 @@ const storage = {
     // nested fields (dailyExtra/sessions/completion, keyed by date) into Firestore
     // instead of replacing the whole document — this is what let one device's
     // save silently erase another device's un-synced changes.
-    const opts = (key === 'study-board-data-v1') ? { merge:true } : undefined;
+    // EVERY write that lands on the boards/{uid} document must merge. 'board:<uid>' (the shared-board
+    // publish) resolves to that same document, and as a plain setDoc it REPLACED the whole thing with a
+    // subset after every save — wiping schemaVersion, tombstones, templates, theme and notification
+    // settings, which in turn made the next cold load re-run the v2-v5 migrations over already-migrated data.
+    const opts = (key === 'study-board-data-v1' || key.startsWith('board:')) ? { merge:true } : undefined;
     await setDoc(ref, { value: JSON.parse(value) }, opts);
     return { key, value, shared };
   }
@@ -2410,7 +2414,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
   async function migrateSimplifyTargets(fromFreshServerData){
     if((state.schemaVersion||0) >= SCHEMA_V4_TARGET_SIMPLIFY) return;
     const targets = state.targets || [];
-    const hasLegacy = targets.some(t=> t.kind==='flexible' || (t.kind==='recurring' && t.days===undefined));
+    const hasLegacy = targets.some(t=> t.kind==='flexible' || (t.kind==='recurring' && t.days===undefined && !(Array.isArray(t.dates) && t.dates.length)));
     if(hasLegacy && fromFreshServerData){
       await backupNow('premigration_v'+SCHEMA_V4_TARGET_SIMPLIFY);
     }
@@ -2421,7 +2425,9 @@ window.storage = storage; // keep the rest of the app's code unchanged
     const idRemap = {}; // oldId -> survivingId, only for merged-away recurring day-rows
 
     // 1) Merge same-batch recurring day-rows into one days:[] record.
-    const recurring = targets.filter(t=>t.kind==='recurring');
+    // Rows that already carry explicit dates are current-format targets, not legacy day-rows: keep them untouched.
+    const recurring = targets.filter(t=>t.kind==='recurring' && !(Array.isArray(t.dates) && t.dates.length));
+    const keepAsIs = targets.filter(t=>t.kind==='recurring' && Array.isArray(t.dates) && t.dates.length);
     const batches = new Map();
     recurring.forEach(t=>{
       const m = /^(tgt|blk)_(\d+)_\d+$/.exec(t.id);
@@ -2465,7 +2471,8 @@ window.storage = storage; // keep the rest of the app's code unchanged
       };
     });
 
-    state.targets = [...newRecurring, ...onceTasks, ...convertedGoals];
+    const keepOnce = targets.filter(t=>t.kind==='once'); // already current-format one-off tasks — previously dropped here
+    state.targets = [...newRecurring, ...keepAsIs, ...keepOnce, ...onceTasks, ...convertedGoals];
 
     // Remap completion + session links from every merged-away id onto its survivor.
     if(Object.keys(idRemap).length){
@@ -2642,7 +2649,14 @@ window.storage = storage; // keep the rest of the app's code unchanged
       }
     }
     if(snap.exists() && snap.data().value){
-      state = Object.assign(state, snap.data().value);
+      const sv = snap.data().value;
+      // Safety net: a board whose targets/plans are already id-keyed objects has been through every
+      // migration by definition. If the schemaVersion stamp is missing (older builds could strip it —
+      // see storage.set), re-running the legacy migrations over such data would destroy it, so
+      // restore the stamp from the shape instead of trusting its absence.
+      const keyed = v => v && typeof v === 'object' && !Array.isArray(v);
+      if(!sv.schemaVersion && keyed(sv.targets) && keyed(sv.plans)) sv.schemaVersion = SCHEMA_V5_KEYED_MAPS;
+      state = Object.assign(state, sv);
     }
     stateReadyToPersist = true;
     // The v2-v4 migrations below all assume targets/plans/subjects are arrays — true for any
