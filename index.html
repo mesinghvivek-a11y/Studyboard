@@ -1398,12 +1398,20 @@
   .cmt-item{ font-size:13px; padding:8px 10px; background:var(--card); border-radius:10px; margin-bottom:6px; line-height:1.4; }
   .cmt-item b{ color:var(--accent); }
 
-  /* ===== Splash (branding animation shown while the app boots) ===== */
-  #splash{ position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:radial-gradient(120% 80% at 50% 38%, #0d1b24 0%, #05080b 62%, #000 100%); color:#f2f7fa;
+  /* ===== Splash: branding animation while the app boots ===== */
+  #splash{ --sp-a:#22d3ee; --sp-b:#8b5cf6; --sp-glow:34,211,238; --sp-bg1:#0d1b24; --sp-bg2:#05080b;
+    position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+    background:radial-gradient(120% 80% at 50% 38%, var(--sp-bg1) 0%, var(--sp-bg2) 62%, #000 100%); color:#f2f7fa; cursor:pointer;
     transition:opacity .38s ease, transform .38s ease, visibility 0s linear .38s; }
   #splash.out{ opacity:0; transform:scale(1.04); visibility:hidden; pointer-events:none; }
-  .sp-icon{ width:min(46vw,176px); height:auto; overflow:visible; filter:drop-shadow(0 12px 36px rgba(34,211,238,.28)); }
+  #splash.gold{ --sp-a:#fbbf24; --sp-b:#f97316; --sp-glow:251,191,36; }
+  .sp-sky{ position:absolute; width:26px; height:26px; border-radius:50%; opacity:0; animation:spFade 1.2s ease .2s forwards; pointer-events:none; }
+  .sp-sky.sun{ background:radial-gradient(circle at 40% 40%, #fff6c8, #ffb347 70%); box-shadow:0 0 28px 8px rgba(255,179,71,.45); }
+  .sp-sky.moon{ background:transparent; box-shadow:inset -8px -3px 0 0 #e9f1ff, 0 0 22px 2px rgba(200,220,255,.28); }
+  .sp-stars{ position:absolute; left:0; right:0; top:0; height:42%; opacity:0; animation:spFade 1.6s ease .3s forwards; pointer-events:none;
+    background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 28% 60%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 44% 14%,#fff,transparent),
+      radial-gradient(1px 1px at 63% 48%,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 78% 20%,#fff,transparent),radial-gradient(1px 1px at 90% 58%,#cfe3ff,transparent),radial-gradient(1px 1px at 6% 70%,#fff,transparent); }
+  .sp-icon{ width:min(46vw,176px); height:auto; overflow:visible; filter:drop-shadow(0 12px 36px rgba(var(--sp-glow),.28)); position:relative; }
   .sp-tile{ transform-origin:100px 100px; animation:spTile .55s cubic-bezier(.2,.9,.25,1.15) both; }
   .sp-ring{ stroke-dasharray:100; stroke-dashoffset:100; animation:spDraw .95s cubic-bezier(.5,.1,.3,1) .2s forwards; }
   .sp-tick{ stroke:rgba(255,255,255,.16); stroke-width:3; stroke-linecap:round; animation:spTick .32s ease var(--d) forwards; }
@@ -1412,61 +1420,152 @@
     animation:spNeedleIn .15s ease .22s forwards, spSweep 1s linear .3s forwards, spNeedleOut .28s ease 1.32s forwards; }
   .sp-hub{ transform-origin:100px 100px; transform-box:view-box; animation:spHub .4s cubic-bezier(.2,.9,.3,1.3) .2s both, spHubOut .2s ease 1.32s forwards; }
   .sp-check{ stroke-dasharray:100; stroke-dashoffset:100; animation:spDraw .38s cubic-bezier(.5,.1,.3,1) 1.34s forwards; }
+  .sp-pcttxt{ display:none; font:800 34px/1 'JetBrains Mono',ui-monospace,monospace; fill:#fff; text-anchor:middle; opacity:0; animation:spFade .35s ease 1.36s forwards; }
+  #splash.pct .sp-check{ display:none; } #splash.pct .sp-pcttxt{ display:block; }
   .sp-burst{ transform-origin:100px 100px; transform-box:view-box; opacity:0; animation:spBurst .7s ease-out 1.3s forwards; }
+  #splash.gold .sp-burst{ animation:spBurst .9s ease-out 1.3s 2 forwards; stroke-width:5; }
   .sp-word{ margin-top:26px; font:800 clamp(30px,9vw,40px)/1 'Plus Jakarta Sans','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
     letter-spacing:-.02em; display:flex; align-items:baseline; justify-content:center; white-space:nowrap; }
   .sp-l{ display:inline-block; opacity:0; transform:translateY(.55em) rotate(6deg); animation:spLetter .5s cubic-bezier(.2,.9,.25,1.2) var(--d) forwards; }
-  .sp-todo .sp-l{ background:linear-gradient(100deg,#22d3ee,#8b5cf6); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
-  .sp-colon{ display:inline-block; width:.42em; text-align:center; color:#22d3ee; opacity:0; animation:spLetter .4s ease 1.3s forwards, spBlink 1s steps(1) 1.75s infinite; }
+  .sp-todo .sp-l{ background:linear-gradient(100deg,var(--sp-a),var(--sp-b)); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; }
+  .sp-colon{ display:inline-block; width:.42em; text-align:center; color:var(--sp-a); opacity:0; animation:spLetter .4s ease 1.3s forwards, spBlink 1s steps(1) 1.75s infinite; }
   .sp-sub{ margin-top:12px; font:600 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.22em; color:rgba(230,240,246,.66);
     opacity:0; animation:spFade .6s ease 1.55s forwards; padding-left:.22em; }
-  .sp-bar{ margin-top:22px; width:min(44vw,150px); height:3px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; opacity:0; animation:spFade .3s ease .5s forwards; }
-  .sp-bar i{ display:block; height:100%; width:100%; border-radius:3px; background:linear-gradient(90deg,#22d3ee,#8b5cf6); transform:translateX(-100%); animation:spBar 1.5s cubic-bezier(.3,.6,.3,1) .5s forwards; }
-  #splash.ready .sp-bar i{ animation:none; transform:translateX(0); transition:transform .25s ease; }
+  .sp-steps{ margin-top:22px; width:min(52vw,190px); display:flex; gap:5px; opacity:0; animation:spFade .3s ease .5s forwards; }
+  .sp-seg{ flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.1); overflow:hidden; }
+  .sp-seg i{ display:block; height:100%; width:100%; border-radius:3px; background:linear-gradient(90deg,var(--sp-a),var(--sp-b)); transform:scaleX(0); transform-origin:left; transition:transform .35s ease; }
+  .sp-seg.on i{ transform:scaleX(1); animation:none; }
+  .sp-seg.cur i{ animation:spCreep 2.4s cubic-bezier(.2,.7,.3,1) forwards; }
+  .sp-stlabel{ margin-top:8px; height:12px; font:600 10.5px/12px system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.08em; color:rgba(230,240,246,.5); opacity:0; animation:spFade .3s ease .6s forwards; }
+  .sp-foot{ position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom,0px) + 34px); text-align:center; opacity:0; animation:spFade .7s ease 1.75s forwards; padding:0 24px; }
+  .sp-greet{ font:600 12.5px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif; color:rgba(230,240,246,.72); letter-spacing:.02em; }
+  .sp-msg{ margin-top:6px; font:italic 600 13px/1.3 'Kalam','Inter',system-ui,sans-serif; color:var(--sp-a); }
   @keyframes spTile{ from{ opacity:0; transform:scale(.6) rotate(-8deg);} to{ opacity:1; transform:none;} }
   @keyframes spDraw{ to{ stroke-dashoffset:0; } }
-  @keyframes spTick{ to{ stroke:#22d3ee; } }
+  @keyframes spTick{ to{ stroke:var(--sp-a); } }
   @keyframes spNeedleIn{ to{ opacity:1; } }
   @keyframes spSweep{ from{ transform:rotate(0deg);} to{ transform:rotate(360deg);} }
   @keyframes spNeedleOut{ from{ opacity:1; transform:rotate(360deg);} to{ opacity:0; transform:rotate(360deg);} }
   @keyframes spHub{ from{ transform:scale(0);} to{ transform:scale(1);} }
-  @keyframes spBurst{ 0%{ opacity:.7; transform:scale(.55);} 100%{ opacity:0; transform:scale(1.25);} }
   @keyframes spHubOut{ to{ opacity:0; transform:scale(0);} }
+  @keyframes spBurst{ 0%{ opacity:.7; transform:scale(.55);} 100%{ opacity:0; transform:scale(1.25);} }
   @keyframes spLetter{ to{ opacity:1; transform:none; } }
   @keyframes spBlink{ 0%,100%{ opacity:1;} 50%{ opacity:.15;} }
   @keyframes spFade{ to{ opacity:1; } }
-  @keyframes spBar{ to{ transform:translateX(-8%); } }
+  @keyframes spCreep{ to{ transform:scaleX(.85); } }
+  /* returning within minutes: compress the whole thing into a quick flash */
+  #splash.quick *:not(.sp-colon){ animation-delay:0s !important; animation-duration:.22s !important; }
+  #splash.quick .sp-colon{ animation:spLetter .2s ease 0s forwards, spBlink 1s steps(1) .3s infinite !important; }
   @media (prefers-reduced-motion: reduce){
-    #splash *{ animation-duration:.01s !important; animation-delay:0s !important; }
-    .sp-colon{ animation:spLetter .01s forwards !important; }
+    #splash *:not(.sp-colon){ animation-duration:.01s !important; animation-delay:0s !important; }
+    #splash .sp-colon{ animation:spLetter .01s forwards !important; }
   }
 </style>
 </head>
 <body>
 <div id="splash" role="img" aria-label="Timely: ToDo &amp; Planning">
+  <div class="sp-stars" id="spStars" style="display:none"></div>
+  <div class="sp-sky" id="spSky" style="display:none"></div>
   <svg class="sp-icon" viewBox="0 0 200 200" aria-hidden="true">
     <defs>
-      <linearGradient id="spG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+      <linearGradient id="spG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--sp-a)"/><stop offset="1" style="stop-color:var(--sp-b)"/></linearGradient>
       <linearGradient id="spT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14232d"/><stop offset="1" stop-color="#0a1118"/></linearGradient>
     </defs>
     <rect class="sp-tile" x="6" y="6" width="188" height="188" rx="46" fill="url(#spT)" stroke="rgba(255,255,255,.08)" stroke-width="1.5"/>
-    <circle class="sp-burst" cx="100" cy="100" r="72" fill="none" stroke="#22d3ee" stroke-width="3"/>
+    <circle class="sp-burst" cx="100" cy="100" r="72" fill="none" style="stroke:var(--sp-a)" stroke-width="3"/>
     <circle class="sp-ring" cx="100" cy="100" r="64" fill="none" stroke="url(#spG)" stroke-width="7" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/>
     <line class="sp-tick maj" style="--d:0.3s" x1="100" y1="12" x2="100" y2="23" transform="rotate(0 100 100)"/><line class="sp-tick" style="--d:0.383s" x1="100" y1="12" x2="100" y2="21" transform="rotate(30 100 100)"/><line class="sp-tick" style="--d:0.467s" x1="100" y1="12" x2="100" y2="21" transform="rotate(60 100 100)"/><line class="sp-tick maj" style="--d:0.55s" x1="100" y1="12" x2="100" y2="23" transform="rotate(90 100 100)"/><line class="sp-tick" style="--d:0.633s" x1="100" y1="12" x2="100" y2="21" transform="rotate(120 100 100)"/><line class="sp-tick" style="--d:0.717s" x1="100" y1="12" x2="100" y2="21" transform="rotate(150 100 100)"/><line class="sp-tick maj" style="--d:0.8s" x1="100" y1="12" x2="100" y2="23" transform="rotate(180 100 100)"/><line class="sp-tick" style="--d:0.883s" x1="100" y1="12" x2="100" y2="21" transform="rotate(210 100 100)"/><line class="sp-tick" style="--d:0.967s" x1="100" y1="12" x2="100" y2="21" transform="rotate(240 100 100)"/><line class="sp-tick maj" style="--d:1.05s" x1="100" y1="12" x2="100" y2="23" transform="rotate(270 100 100)"/><line class="sp-tick" style="--d:1.133s" x1="100" y1="12" x2="100" y2="21" transform="rotate(300 100 100)"/><line class="sp-tick" style="--d:1.217s" x1="100" y1="12" x2="100" y2="21" transform="rotate(330 100 100)"/>
-    <g class="sp-needle"><line x1="100" y1="112" x2="100" y2="50" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="46" r="4.5" fill="#22d3ee"/></g>
+    <g class="sp-needle"><line x1="100" y1="112" x2="100" y2="50" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="46" r="4.5" style="fill:var(--sp-a)"/></g>
     <path class="sp-check" d="M76 102 L94 120 L127 82" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>
+    <text class="sp-pcttxt" id="spPct" x="100" y="112"></text>
     <circle class="sp-hub" cx="100" cy="100" r="6" fill="#fff"/>
   </svg>
   <div class="sp-word" aria-hidden="true"><span><span class="sp-l" style="--d:0.85s">T</span><span class="sp-l" style="--d:0.905s">i</span><span class="sp-l" style="--d:0.96s">m</span><span class="sp-l" style="--d:1.015s">e</span><span class="sp-l" style="--d:1.07s">l</span><span class="sp-l" style="--d:1.125s">y</span></span><span class="sp-colon">:</span><span class="sp-todo"><span class="sp-l" style="--d:1.35s">T</span><span class="sp-l" style="--d:1.405s">o</span><span class="sp-l" style="--d:1.46s">D</span><span class="sp-l" style="--d:1.515s">o</span></span></div>
   <div class="sp-sub" aria-hidden="true">ToDo &amp; Planning</div>
-  <div class="sp-bar" aria-hidden="true"><i></i></div>
+  <div class="sp-steps" id="spSteps" aria-hidden="true"><div class="sp-seg cur"><i></i></div><div class="sp-seg"><i></i></div><div class="sp-seg"><i></i></div></div>
+  <div class="sp-stlabel" id="spStLabel" aria-hidden="true">Signing you in…</div>
+  <div class="sp-foot" aria-hidden="true"><div class="sp-greet" id="spGreet"></div><div class="sp-msg" id="spMsg"></div></div>
 </div>
 <script>
 (function(){
-  var t0=Date.now(), MIN=1650, done=false, el=document.getElementById('splash');
-  function out(){ if(done||!el) return; done=true; el.classList.add('ready'); setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },450); },180); }
-  window.__splashRelease=function(now){ if(done) return; var wait= now ? 0 : Math.max(0, MIN-(Date.now()-t0)); setTimeout(out,wait); };
-  setTimeout(function(){ out(); }, 9000); // failsafe
+  var el=document.getElementById('splash'); if(!el) return;
+  function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function st(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  var now=Date.now(), d=new Date(), h=d.getHours()+d.getMinutes()/60;
+  var done=false, MIN=1650;
+
+  // 1) accent colour follows the person's chosen palette
+  var P={cyan:['#22d3ee','#8b5cf6','34,211,238'],violet:['#8b5cf6','#22d3ee','139,92,246'],rose:['#fb4570','#f5a623','251,69,112'],emerald:['#12b981','#22d3ee','18,185,129'],amber:['#f5a623','#fb4570','245,166,35']};
+  var pal=P[g('sb-palette')]||P.cyan;
+  el.style.setProperty('--sp-a',pal[0]); el.style.setProperty('--sp-b',pal[1]); el.style.setProperty('--sp-glow',pal[2]);
+
+  // 2) time-of-day sky: dawn / day / dusk / night, with a sun or moon crossing the top
+  var phase = h>=5&&h<8?'dawn' : h>=8&&h<17?'day' : h>=17&&h<19.5?'dusk' : 'night';
+  var BG={dawn:['#2b2036','#0b0a12'],day:['#0f2230','#05090d'],dusk:['#2e1b2e','#0a070d'],night:['#0a1222','#03050a']}[phase];
+  el.style.setProperty('--sp-bg1',BG[0]); el.style.setProperty('--sp-bg2',BG[1]);
+  var sky=document.getElementById('spSky'), isSun=(h>=5&&h<19), frac=isSun?(h-5)/14:((h>=19?h-19:h+5)/10);
+  sky.className='sp-sky '+(isSun?'sun':'moon'); sky.style.display='block';
+  sky.style.left='calc('+(10+frac*80).toFixed(1)+'% - 13px)';
+  sky.style.top='calc(env(safe-area-inset-top,0px) + '+(120-80*Math.sin(Math.PI*frac)).toFixed(0)+'px)';
+  if(!isSun) document.getElementById('spStars').style.display='block';
+
+  // 3) last-known snapshot: goal progress + streak (cleared on sign-out)
+  var snap=null; try{ snap=JSON.parse(g('tl-splash')||'null'); }catch(e){}
+  var today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(snap && snap.day===today && snap.pct!=null && snap.pct>0 && snap.pct<100){
+    document.getElementById('spPct').textContent=Math.round(snap.pct)+'%'; el.classList.add('pct');
+  }
+
+  // 4) streak milestone celebration (once per milestone)
+  var msg=null, MS=[3,7,14,21,30,50,75,100,150,200,300,365,500,730,1000];
+  if(snap && MS.indexOf(snap.streak)>-1 && +g('tl-celebrated')!==snap.streak){
+    el.classList.add('gold'); el.style.setProperty('--sp-a','#fbbf24'); el.style.setProperty('--sp-b','#f97316'); el.style.setProperty('--sp-glow','251,191,36'); st('tl-celebrated',String(snap.streak)); msg='🔥 '+snap.streak+'-day streak — keep it burning!';
+  }
+
+  // 5) greeting, date, and a short line (seasonal overrides the daily rotation)
+  var greet = h<5?'Burning the midnight oil' : h<12?'Good morning' : h<17?'Good afternoon' : h<21?'Good evening' : 'Good night';
+  var wk=d.toLocaleDateString(undefined,{weekday:'long'}), dm=d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  document.getElementById('spGreet').textContent=greet+' · '+wk+', '+dm;
+  if(!msg){
+    var mo=d.getMonth(), dd=d.getDate();
+    if(mo===11&&dd>=20) msg='Finish the year strong.';
+    else if(mo===0&&dd<=10) msg='Fresh year. Fresh plan.';
+    else { var L=['Plan it. Time it. Done.','Small steps, every day.','Focus now. Celebrate later.','One task at a time.','Consistency beats intensity.','Show up for yourself today.','Make today count.'];
+      msg=L[Math.floor(now/86400000)%L.length]; }
+  }
+  document.getElementById('spMsg').textContent=msg;
+
+  // 6) returning within 10 minutes: quick flash instead of the full sequence
+  var last=+g('tl-last-open')||0;
+  if(last && now-last<600000){ el.classList.add('quick'); MIN=500; }
+  function stamp(){ st('tl-last-open',String(Date.now())); }
+  stamp(); document.addEventListener('visibilitychange',function(){ if(document.hidden) stamp(); }); window.addEventListener('pagehide',stamp);
+
+  // 7) real loading steps drive the three-segment bar
+  var segs=Array.prototype.slice.call(el.querySelectorAll('.sp-seg')), lab=document.getElementById('spStLabel'), LBL=['Signing you in…','Fetching your tasks…','Almost ready…'];
+  window.__splashStep=function(n){ if(done) return; segs.forEach(function(s,i){ s.classList.toggle('on',i<n); s.classList.toggle('cur',i===n); }); if(lab) lab.textContent=LBL[Math.min(n,2)]; };
+
+  // 8) optional launch sound (Settings > Appearance). Browsers may keep audio blocked until the first touch.
+  if(g('tl-splash-sound')==='1' && !el.classList.contains('quick')){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext, c=new AC(); if(c.resume) c.resume();
+      if(c.state==='running'){
+        var blip=function(t,f,dur,vol){ var o=c.createOscillator(), gn=c.createGain(); o.frequency.value=f; o.type='sine'; gn.gain.setValueAtTime(0.0001,c.currentTime+t);
+          gn.gain.exponentialRampToValueAtTime(vol,c.currentTime+t+0.005); gn.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t+dur); o.connect(gn); gn.connect(c.destination); o.start(c.currentTime+t); o.stop(c.currentTime+t+dur+0.02); };
+        for(var i=0;i<12;i++) blip(0.3+i/12,1900,0.04,0.025);
+        blip(1.34,880,0.25,0.05); blip(1.42,1320,0.35,0.045);
+      }
+    }catch(e){}
+  }
+
+  // release: waits for the minimum display time, then fades out
+  var t0=now;
+  function out(){ if(done) return; done=true; segs.forEach(function(s){ s.classList.add('on'); s.classList.remove('cur'); });
+    setTimeout(function(){ el.classList.add('out'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },450); },180); }
+  window.__splashRelease=function(immediate){ if(done) return; setTimeout(out, immediate?0:Math.max(0,MIN-(Date.now()-t0))); };
+  // tap anywhere to skip (with a light haptic where the browser allows it)
+  el.addEventListener('pointerdown',function(){ try{ navigator.vibrate&&navigator.vibrate(8); }catch(e){} out(); });
+  setTimeout(out,9000); // failsafe
 })();
 </script>
 <div class="auth-screen" id="authScreen" style="display:none;">
@@ -2525,6 +2624,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
       try{ snap = await prefetchedBoard.promise; }catch(e){ snap = null; }
     }
     prefetchedBoard = null;
+    try{ window.__splashStep && window.__splashStep(2); }catch(e){}
     while(!snap){
       try{
         snap = await getDocFromServer(doc(db, 'boards', me.id));
@@ -2686,6 +2786,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
   // brand-new guest) silently kept the previous person's data — which the next save then wrote into
   // the new account. This wipes all of it back to a clean slate before every account boot/switch.
   function resetInMemoryForUserSwitch(){
+    try{ localStorage.removeItem('tl-splash'); window.__lastSplashSnap = null; }catch(e){}
     try{ clearTimeout(saveTimeout); }catch(e){}
     boardWriteQueue = Promise.resolve();
     stateReadyToPersist = false;
@@ -2896,6 +2997,7 @@ window.storage = storage; // keep the rest of the app's code unchanged
       await window.storage.set('study-board-profile', JSON.stringify(me), false);
       await registerUser(me, true).catch(()=>{});
     }
+    try{ window.__splashStep && window.__splashStep(1); }catch(e){}
     me.isAnon = !!user.isAnonymous;
     me.email = user.email || null;
     me.emailVerified = !!user.emailVerified;
@@ -3282,6 +3384,13 @@ window.storage = storage; // keep the rest of the app's code unchanged
             ${PALETTES.map(p=>`<div class="swatch ${p.id===(state.themePalette||'cyan')?'sel':''}" data-palette="${p.id}" style="background:${p.accent}" title="${p.id}"></div>`).join('')}
           </div>
         </div>
+        <div class="field-row">
+          <label>Launch sound</label>
+          <div class="seg-row" id="acct-splash-sound">
+            <button type="button" class="seg-btn ${(function(){ try{ return localStorage.getItem('tl-splash-sound')==='1'?'':'sel'; }catch(e){ return 'sel'; } })()}" data-v="0">Off</button>
+            <button type="button" class="seg-btn ${(function(){ try{ return localStorage.getItem('tl-splash-sound')==='1'?'sel':''; }catch(e){ return ''; } })()}" data-v="1">On</button>
+          </div>
+        </div>
       </div>
     `;
     document.body.appendChild(backdrop);
@@ -3290,6 +3399,13 @@ window.storage = storage; // keep the rest of the app's code unchanged
     backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) close(); });
     // Theme changes apply the instant you tap — a live preview like this is more useful auto-saved
     // immediately than deferred to "on exit", so both are effectively the same for the person.
+    backdrop.querySelectorAll('#acct-splash-sound .seg-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        backdrop.querySelectorAll('#acct-splash-sound .seg-btn').forEach(b=>b.classList.remove('sel'));
+        btn.classList.add('sel');
+        try{ localStorage.setItem('tl-splash-sound', btn.dataset.v); }catch(e){}
+      });
+    });
     backdrop.querySelectorAll('#acct-theme-mode .seg-btn').forEach(btn=>{
       btn.addEventListener('click', ()=>{
         backdrop.querySelectorAll('#acct-theme-mode .seg-btn').forEach(b=>b.classList.remove('sel'));
@@ -5483,6 +5599,13 @@ window.storage = storage; // keep the rest of the app's code unchanged
     const hmtStreakEl = document.getElementById('hmtStreak');
     if(hmtStreakEl) hmtStreakEl.textContent = `🔥${streak}d · D ${fmtHM(todayMin)} · W ${fmtHM(weekMin)}`;
     const self = isViewingSelf();
+    if(self){ // remember today's progress + streak so the next launch splash can show them (cleared on sign-out)
+      try{
+        const n = new Date();
+        const j = JSON.stringify({ day: n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'), streak, pct: goals.dailyMin ? Math.round(dailyPct) : null });
+        if(window.__lastSplashSnap !== j){ window.__lastSplashSnap = j; localStorage.setItem('tl-splash', j); }
+      }catch(e){}
+    }
     const whoLabel = self ? '' : `<div style="font-size:11px; color:var(--chalk-faint); margin-bottom:8px;">${escapeHtml((usersList.find(u=>u.id===viewingId)||{}).name || 'Friend')}'s goals</div>`;
     // Privacy rule: others can see hours done and streak, never the exact target —
     // showing done+target together would let them work out the pending gap by
